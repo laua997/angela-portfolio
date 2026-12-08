@@ -25,10 +25,20 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - name: Install
+      - name: Install portfolio
         run: npm ci
-      - name: Build
+      - name: Build portfolio
         run: npm run build
+      - name: Install resume editor
+        working-directory: resume-editor
+        run: npm ci
+      - name: Build resume editor
+        working-directory: resume-editor
+        run: npm run build
+        env:
+          VITE_BASE: /angela-portfolio/resume-editor/
+      - name: Copy resume editor into site
+        run: mkdir -p dist/resume-editor && cp -a resume-editor/dist/. dist/resume-editor/
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
