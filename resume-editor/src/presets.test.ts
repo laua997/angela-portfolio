@@ -3,10 +3,10 @@ import JSZip from "jszip";
 import { describe, expect, it } from "vitest";
 import { applyFix, collectStrings, contentIssues } from "./contentRules";
 import { buildResumeDocument } from "./exportDocx";
-import { contactLine, enabledEntries } from "./model";
+import { enabledEntries } from "./model";
 import { GRAD_LINE, PRESET_KEYS, TECH_TITLE, createInitialVersions, createPreset } from "./presets";
-import { backupPayload, parseBackup } from "./storage";
-import type { ResumeVersion } from "./types";
+import { backupPayload, parseBackup, sanitizeStore } from "./storage";
+import type { ResumeVersion, Store } from "./types";
 
 const versions = createInitialVersions();
 
@@ -31,7 +31,25 @@ function experienceBlock(xml: string) {
   return xml.slice(start, end);
 }
 
+function fakeUxc(base: ResumeVersion): ResumeVersion {
+  return {
+    ...structuredClone(base),
+    id: "uxc",
+    name: "UXC",
+    presetKey: "uxc" as ResumeVersion["presetKey"],
+    fileBase: "Angela_Lau_Resume_UXC",
+    summary: "Saved UXC summary that should not come back.",
+  };
+}
+
 describe("presets", () => {
+  it("ships Marketing, Graphic Design, and Event Planning without UXC", () => {
+    expect(PRESET_KEYS).toEqual(["marketing", "graphic-design", "event-planning"]);
+    expect(versions.map((version) => version.id)).toEqual(PRESET_KEYS);
+    expect(versions.map((version) => version.name)).toEqual(["Marketing", "Graphic Design", "Event Planning"]);
+    expect(versions.some((version) => version.id === "uxc" || version.name === "UXC")).toBe(false);
+  });
+
   it("keeps the hard content rules on every preset", () => {
     for (const version of versions) {
       expect(contentIssues(version), version.name).toEqual([]);
@@ -52,23 +70,6 @@ describe("presets", () => {
     }
   });
 
-  it("matches the UXC contact line, title, and sponsor wording", () => {
-    const uxc = createPreset("uxc");
-    expect(uxc.showPortfolio).toBe(false);
-    expect(contactLine(uxc)).toBe("New York, NY  |  (808) 628-8967  |  angela.lau@nyu.edu  |  LinkedIn");
-    expect(uxc.experience.find((entry) => entry.id === "shao")?.title).toBe("Marketing Intern");
-    expect(enabledIds(uxc)).toEqual(["tech", "shao", "lost", "vv", "nyufba"]);
-    const blob = collectStrings(uxc).join("\n");
-    expect(blob).toContain("ElevenLabs and SpaceX");
-    expect(blob).toContain("Violet Vault");
-    expect(uxc.summary.endsWith("Aspiring to build creative campaigns and experiences at the intersection of design, fashion, and games.")).toBe(true);
-    const shao = uxc.experience.find((entry) => entry.id === "shao");
-    expect(shao?.bullets[0].parts.map((part) => part.text).join("")).toBe(
-      "Supported day-to-day operations, client fittings, and production for SHAO's Underworld Royale SS27 NYFW show, and proposed a ticketing system, VIP wristbands, and gifting logistics",
-    );
-    expect(shao?.bullets[0].parts.some((part) => part.italic && part.text === "Underworld Royale SS27")).toBe(true);
-  });
-
   it("orders the tailored presets from the existing configs", () => {
     expect(enabledIds(createPreset("marketing"))).toEqual(["shao", "lost", "nyufba", "tech", "flow"]);
     expect(enabledIds(createPreset("graphic-design"))).toEqual(["nyufba", "vv", "lost", "flow", "shao"]);
@@ -76,10 +77,11 @@ describe("presets", () => {
     expect(createPreset("marketing").experience.find((entry) => entry.id === "shao")?.title).toBe("NYFW Intern");
     expect(createPreset("event-planning").summary).toContain("hands-on event operations");
     expect(createPreset("graphic-design").summary).toContain("Violet Vault");
+    expect(createPreset("event-planning").experience.find((entry) => entry.id === "tech")?.bullets[1].parts.map((part) => part.text).join("")).toContain("ElevenLabs and SpaceX");
   });
 
   it("restores a broken graduation line and designathon", () => {
-    const broken = structuredClone(createPreset("uxc"));
+    const broken = structuredClone(createPreset("marketing"));
     broken.education.grad = "Expected 12/2028";
     broken.activities = broken.activities.filter((entry) => entry.id !== "designathon");
     const tech = broken.experience.find((entry) => entry.id === "tech");
@@ -99,23 +101,61 @@ describe("presets", () => {
     expect(again.activeId).toBe("marketing");
     expect(again.versions.map((version) => version.id)).toEqual(PRESET_KEYS);
   });
+
+  it("drops a saved UXC version and keeps the other versions and edits", () => {
+    const marketing = structuredClone(createPreset("marketing"));
+    marketing.summary = "Edited marketing summary";
+    const graphic = structuredClone(createPreset("graphic-design"));
+    graphic.summary = "Edited design summary";
+    const eventPlanning = structuredClone(createPreset("event-planning"));
+    const custom = structuredClone(createPreset("marketing"));
+    custom.id = "version-custom";
+    custom.name = "Recruiter copy";
+    custom.summary = "Keep this custom edit";
+    const saved: Store = {
+      activeId: "uxc",
+      versions: [fakeUxc(marketing), marketing, graphic, eventPlanning, custom],
+    };
+    const cleaned = sanitizeStore(saved);
+    expect(cleaned.versions.map((version) => version.id)).toEqual(["marketing", "graphic-design", "event-planning", "version-custom"]);
+    expect(cleaned.versions.map((version) => version.name)).not.toContain("UXC");
+    expect(cleaned.activeId).toBe("marketing");
+    expect(cleaned.versions.find((version) => version.id === "marketing")?.summary).toBe("Edited marketing summary");
+    expect(cleaned.versions.find((version) => version.id === "graphic-design")?.summary).toBe("Edited design summary");
+    expect(cleaned.versions.find((version) => version.id === "version-custom")?.summary).toBe("Keep this custom edit");
+  });
+
+  it("strips UXC from an imported backup without replacing the other versions", () => {
+    const marketing = structuredClone(createPreset("marketing"));
+    marketing.summary = "Imported marketing edit";
+    const backup = {
+      kind: "angela-lau-resume" as const,
+      exportedAt: "2026-12-01T00:00:00.000Z",
+      store: { activeId: "uxc", versions: [fakeUxc(marketing), marketing, createPreset("event-planning")] },
+    };
+    const imported = parseBackup(JSON.stringify(backup));
+    expect(imported.versions.map((version) => version.id)).toEqual(["marketing", "event-planning"]);
+    expect(imported.activeId).toBe("marketing");
+    expect(imported.versions[0].summary).toBe("Imported marketing edit");
+  });
 });
 
 describe("docx", () => {
   it("writes Tahoma, a right tab, a section rule, and real bullets", async () => {
-    const { document: xml, rels, numbering } = await docxParts(createPreset("uxc"));
+    const { document: xml, rels, numbering } = await docxParts(createPreset("event-planning"));
     expect(xml).toContain("Tahoma");
     expect(xml).toContain('w:val="right"');
     expect(xml).toContain('w:pos="10800"');
     expect(xml).toContain("w:bottom");
     expect(xml).toContain("Angela Lau");
     expect(xml).toContain(TECH_TITLE);
-    expect(xml).toContain("Marketing Intern");
+    expect(xml).toContain("NYFW Intern");
     expect(xml).toContain("ElevenLabs and SpaceX");
     expect(xml).toContain("Expected 05/2029");
-    expect(xml).not.toContain("angelalau.framer.website");
+    expect(xml).toContain("Portfolio");
     expect(rels).toContain("https://www.linkedin.com/in/angela-lau-636969212/");
     expect(rels).toContain("mailto:angela.lau@nyu.edu");
+    expect(rels).toContain("https://angelalau.framer.website/");
     expect(numbering).toContain('w:val="bullet"');
     expect(numbering).toContain('w:left="1440"');
     expect(numbering).toContain('w:hanging="360"');

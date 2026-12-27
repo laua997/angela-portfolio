@@ -41,7 +41,7 @@ export type Education = {
   coursework: string;
 };
 
-export type PresetKey = "uxc" | "marketing" | "graphic-design" | "event-planning";
+export type PresetKey = "marketing" | "graphic-design" | "event-planning";
 
 export type ResumeVersion = {
   id: string;
