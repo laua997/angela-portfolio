@@ -168,11 +168,11 @@ export function LeftPanel(props: PanelProps) {
         </label>
         <label className="field">
           <span>Portfolio URL</span>
-          <input value={version.contact.portfolioUrl} onChange={(event) => props.onChange({ ...version, contact: { ...version.contact, portfolioUrl: event.target.value } })} />
+          <textarea rows={2} value={version.contact.portfolioUrl} onChange={(event) => props.onChange({ ...version, contact: { ...version.contact, portfolioUrl: event.target.value } })} />
         </label>
         <label className="field">
           <span>LinkedIn URL</span>
-          <input value={version.contact.linkedinUrl} onChange={(event) => props.onChange({ ...version, contact: { ...version.contact, linkedinUrl: event.target.value } })} />
+          <textarea rows={2} value={version.contact.linkedinUrl} onChange={(event) => props.onChange({ ...version, contact: { ...version.contact, linkedinUrl: event.target.value } })} />
         </label>
       </section>
 

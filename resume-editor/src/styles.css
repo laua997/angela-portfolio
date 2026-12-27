@@ -24,7 +24,7 @@ body {
   background: var(--desk);
 }
 
-button, input { font: inherit; color: inherit; }
+button, input, textarea { font: inherit; color: inherit; }
 
 button { cursor: pointer; }
 
@@ -125,13 +125,20 @@ button:disabled { cursor: default; opacity: 0.45; }
   color: var(--muted);
 }
 
-.field input {
+.field input, .field textarea {
   width: 100%;
   border: 1px solid #d5cec3;
   background: #fff;
   border-radius: var(--radius-control);
   padding: 8px 10px;
   font-size: 12px;
+}
+
+.field textarea {
+  resize: none;
+  min-height: 52px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 
 .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
