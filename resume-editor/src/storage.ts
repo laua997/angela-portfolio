@@ -1,5 +1,5 @@
-import { createInitialVersions, isPresetKey } from "./presets";
-import type { PresetKey, ResumeVersion, Store } from "./types";
+import { createInitialVersions, isPresetKey, SHAO_TITLE } from "./presets";
+import type { Entry, PresetKey, ResumeVersion, Store } from "./types";
 
 export const STORAGE_KEY = "angela-lau-resume-v1";
 
@@ -27,9 +27,27 @@ function fallbackPresetKey(version: ResumeVersion): PresetKey {
   return "marketing";
 }
 
+const OLD_SHAO_TITLES = new Set(["nyfw intern", "marketing intern"]);
+
+function isShaoEntry(entry: Entry): boolean {
+  return entry.id === "shao" || entry.org.trim().toLowerCase() === "shao";
+}
+
+function migrateShaoTitle(version: ResumeVersion): ResumeVersion {
+  let changed = false;
+  const experience = version.experience.map((entry) => {
+    if (!isShaoEntry(entry)) return entry;
+    if (!OLD_SHAO_TITLES.has(entry.title.trim().toLowerCase())) return entry;
+    changed = true;
+    return { ...entry, title: SHAO_TITLE };
+  });
+  return changed ? { ...version, experience } : version;
+}
+
 function keepVersion(version: ResumeVersion): ResumeVersion {
   const presetKey = fallbackPresetKey(version);
-  return presetKey === version.presetKey ? version : { ...version, presetKey };
+  const withKey = presetKey === version.presetKey ? version : { ...version, presetKey };
+  return migrateShaoTitle(withKey);
 }
 
 /**

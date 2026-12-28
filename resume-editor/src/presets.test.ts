@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { applyFix, collectStrings, contentIssues } from "./contentRules";
 import { buildResumeDocument } from "./exportDocx";
 import { enabledEntries } from "./model";
-import { GRAD_LINE, PRESET_KEYS, TECH_TITLE, createInitialVersions, createPreset } from "./presets";
+import { GRAD_LINE, PRESET_KEYS, SHAO_TITLE, TECH_TITLE, createInitialVersions, createPreset } from "./presets";
 import { backupPayload, parseBackup, sanitizeStore } from "./storage";
 import type { ResumeVersion, Store } from "./types";
 
@@ -74,7 +74,9 @@ describe("presets", () => {
     expect(enabledIds(createPreset("marketing"))).toEqual(["shao", "lost", "nyufba", "tech", "flow"]);
     expect(enabledIds(createPreset("graphic-design"))).toEqual(["nyufba", "vv", "lost", "flow", "shao"]);
     expect(enabledIds(createPreset("event-planning"))).toEqual(["tech", "shao", "nyufba", "lost"]);
-    expect(createPreset("marketing").experience.find((entry) => entry.id === "shao")?.title).toBe("NYFW Intern");
+    expect(createPreset("marketing").experience.find((entry) => entry.id === "shao")?.title).toBe(SHAO_TITLE);
+    expect(createPreset("graphic-design").experience.find((entry) => entry.id === "shao")?.title).toBe(SHAO_TITLE);
+    expect(createPreset("event-planning").experience.find((entry) => entry.id === "shao")?.title).toBe(SHAO_TITLE);
     expect(createPreset("event-planning").summary).toContain("hands-on event operations");
     expect(createPreset("graphic-design").summary).toContain("Violet Vault");
     expect(createPreset("event-planning").experience.find((entry) => entry.id === "tech")?.bullets[1].parts.map((part) => part.text).join("")).toContain("ElevenLabs and SpaceX");
@@ -125,6 +127,33 @@ describe("presets", () => {
     expect(cleaned.versions.find((version) => version.id === "version-custom")?.summary).toBe("Keep this custom edit");
   });
 
+  it("rewrites older SHAO intern titles without resetting other saved edits", () => {
+    const marketing = structuredClone(createPreset("marketing"));
+    marketing.summary = "Edited marketing summary";
+    const shao = marketing.experience.find((entry) => entry.id === "shao");
+    if (!shao) throw new Error("missing SHAO");
+    shao.title = "NYFW Intern";
+    shao.bullets[0].parts = [{ text: "Keep this SHAO bullet" }];
+    const graphic = structuredClone(createPreset("graphic-design"));
+    const graphicShao = graphic.experience.find((entry) => entry.id === "shao");
+    if (!graphicShao) throw new Error("missing SHAO");
+    graphicShao.title = "Marketing Intern";
+    graphic.summary = "Edited design summary";
+    const custom = structuredClone(createPreset("event-planning"));
+    custom.id = "version-custom";
+    custom.name = "Recruiter copy";
+    const customShao = custom.experience.find((entry) => entry.id === "shao");
+    if (!customShao) throw new Error("missing SHAO");
+    customShao.title = "Show Intern";
+    const cleaned = sanitizeStore({ activeId: "marketing", versions: [marketing, graphic, custom] });
+    expect(cleaned.versions.find((version) => version.id === "marketing")?.experience.find((entry) => entry.id === "shao")?.title).toBe(SHAO_TITLE);
+    expect(cleaned.versions.find((version) => version.id === "marketing")?.experience.find((entry) => entry.id === "shao")?.bullets[0].parts[0].text).toBe("Keep this SHAO bullet");
+    expect(cleaned.versions.find((version) => version.id === "marketing")?.summary).toBe("Edited marketing summary");
+    expect(cleaned.versions.find((version) => version.id === "graphic-design")?.experience.find((entry) => entry.id === "shao")?.title).toBe(SHAO_TITLE);
+    expect(cleaned.versions.find((version) => version.id === "graphic-design")?.summary).toBe("Edited design summary");
+    expect(cleaned.versions.find((version) => version.id === "version-custom")?.experience.find((entry) => entry.id === "shao")?.title).toBe("Show Intern");
+  });
+
   it("strips UXC from an imported backup without replacing the other versions", () => {
     const marketing = structuredClone(createPreset("marketing"));
     marketing.summary = "Imported marketing edit";
@@ -149,7 +178,7 @@ describe("docx", () => {
     expect(xml).toContain("w:bottom");
     expect(xml).toContain("Angela Lau");
     expect(xml).toContain(TECH_TITLE);
-    expect(xml).toContain("NYFW Intern");
+    expect(xml).toContain(SHAO_TITLE);
     expect(xml).toContain("ElevenLabs and SpaceX");
     expect(xml).toContain("Expected 05/2029");
     expect(xml).toContain("Portfolio");
@@ -168,7 +197,7 @@ describe("docx", () => {
     const { document: eventXml } = await docxParts(createPreset("event-planning"));
     expect(eventXml).not.toContain("Violet Vault");
     const eventExperience = experienceBlock(eventXml);
-    expect(eventExperience.indexOf(TECH_TITLE)).toBeLessThan(eventExperience.indexOf("NYFW Intern"));
+    expect(eventExperience.indexOf(TECH_TITLE)).toBeLessThan(eventExperience.indexOf(SHAO_TITLE));
     const { document: designXml, rels } = await docxParts(createPreset("graphic-design"));
     const designExperience = experienceBlock(designXml);
     expect(designExperience.indexOf("NYU Fashion Business Association")).toBeLessThan(designExperience.indexOf("Violet Vault"));

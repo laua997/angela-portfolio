@@ -10,6 +10,7 @@ import type { Bullet, Contact, Education, Entry, Headings, PresetKey, ResumeVers
  */
 
 export const TECH_TITLE = "Operations Coordinator, Tech@NYU Buildathon";
+export const SHAO_TITLE = "NYFW and Marketing Intern";
 export const GRAD_LINE = "Expected 05/2029";
 export const PRESET_KEYS: PresetKey[] = ["marketing", "graphic-design", "event-planning"];
 
@@ -96,7 +97,7 @@ function baseEntries(): Entry[] {
     },
     {
       id: "shao",
-      title: "NYFW Intern",
+      title: SHAO_TITLE,
       dates: `09/2026 ${D} Present`,
       org: "SHAO",
       loc: "New York, NY",

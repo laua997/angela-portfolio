@@ -25,7 +25,7 @@ The left panel, per version: switch versions, rename, duplicate, reset, check co
 
 Versions: **Marketing**, **Graphic Design**, and **Event Planning**. Edits stay with the version you made them on. **Duplicate version** copies the one you are looking at. **Reset to preset** puts that version’s text back to the original preset. The three built-in versions can’t be deleted; a duplicate can.
 
-Switching versions, reloading, and closing the tab all keep the text. Export JSON if you want a backup outside the browser. Import JSON replaces what is saved in this browser. If this browser still has a saved **UXC** version from before, the editor drops that version on open and keeps the other saved versions and edits.
+Switching versions, reloading, and closing the tab all keep the text. Export JSON if you want a backup outside the browser. Import JSON replaces what is saved in this browser. If this browser still has a saved **UXC** version from before, the editor drops that version on open and keeps the other saved versions and edits. If a saved SHAO entry still uses an older intern title such as `NYFW Intern` or `Marketing Intern`, the editor updates that title to `NYFW and Marketing Intern` on open and leaves the rest of the version alone.
 
 A line above the page says **One page** or **Over one page**. When the text runs past the bottom of the letter page, the overflow is marked on the sheet.
 
@@ -33,7 +33,7 @@ A line above the page says **One page** or **Over one page**. When the text runs
 
 Content is taken from the existing tailored configs.
 
-- **Marketing** — social and content configs (`david-yurman-social`, `element-brooklyn`, `glowie-by-her`). SHAO’s content and KOL work comes first. The SHAO title stays NYFW Intern, which is what those configs use.
+- **Marketing** — social and content configs (`david-yurman-social`, `element-brooklyn`, `glowie-by-her`). SHAO’s content and KOL work comes first. The SHAO title is `NYFW and Marketing Intern`.
 - **Graphic Design** — design configs (`stirista` and the Vis Major bullets), ordered NYUFBA, Violet Vault, Lost Enzyme, then Flowstage and SHAO. The portfolio link is on.
 - **Event Planning** — events configs (`david-yurman-events`, `dion-events`). Tech@NYU is first, with the Shipyard budget bullets, then SHAO’s show operations (fittings, ticketing, VIP, gifting, sponsors).
 
