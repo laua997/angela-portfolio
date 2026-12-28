@@ -1,7 +1,7 @@
 import type { Bullet, Contact, Education, Entry, Headings, PresetKey, ResumeVersion, SkillLine, TextPart } from "./types";
 
 /**
- * Copy is taken from base_build.py (shared entries and JOBS) and uxc_build_resume.py.
+ * Copy is taken from base_build.py (shared entries and JOBS) and the tailored configs.
  * Hard rules baked into every preset:
  * - Tech@NYU title is exactly TECH_TITLE
  * - Graduation line is exactly GRAD_LINE
@@ -10,8 +10,9 @@ import type { Bullet, Contact, Education, Entry, Headings, PresetKey, ResumeVers
  */
 
 export const TECH_TITLE = "Operations Coordinator, Tech@NYU Buildathon";
+export const SHAO_TITLE = "NYFW and Marketing Intern";
 export const GRAD_LINE = "Expected 05/2029";
-export const PRESET_KEYS: PresetKey[] = ["uxc", "marketing", "graphic-design", "event-planning"];
+export const PRESET_KEYS: PresetKey[] = ["marketing", "graphic-design", "event-planning"];
 
 const D = "\u2013";
 
@@ -96,7 +97,7 @@ function baseEntries(): Entry[] {
     },
     {
       id: "shao",
-      title: "NYFW Intern",
+      title: SHAO_TITLE,
       dates: `09/2026 ${D} Present`,
       org: "SHAO",
       loc: "New York, NY",
@@ -206,12 +207,7 @@ function withBullets(entries: Entry[], id: string, bullets: Bullet[]) {
   if (entry) entry.bullets = structuredClone(bullets);
 }
 
-function withTitle(entries: Entry[], id: string, title: string) {
-  const entry = entries.find((e) => e.id === id);
-  if (entry) entry.title = title;
-}
-
-const uxcTech = [
+const shipyardTech = [
   bullet("uxc-tech-1", [
     "Plan operations for Shipyard, a one-day hackathon at Soma Capital for 100+ students, and help plan Tech@NYU's flagship spring hackathon, Buildathon 2027",
   ]),
@@ -219,24 +215,6 @@ const uxcTech = [
     "Built the food and supplies plan and a budget of about $1,000 for an 8.5-hour day, including a sponsored Chick-fil-A lunch and a vendor timeline with sponsors such as ElevenLabs and SpaceX",
   ]),
 ];
-
-const uxcShao = [
-  bullet("uxc-shao-1", [
-    "Supported day-to-day operations, client fittings, and production for SHAO's ",
-    t("Underworld Royale SS27", true),
-    " NYFW show, and proposed a ticketing system, VIP wristbands, and gifting logistics",
-  ]),
-  bullet("uxc-shao-2", [
-    "Reached out to sponsors such as Stuart Weitzman, Laelia Tequila, and Seraphim Social Beverage, and supported KOL outreach for Shanghai Fashion Week",
-  ]),
-  bullet("uxc-shao-3", [
-    "Created Instagram posts, stories, and brand intro and promo video edits across SHAO's channels for the SS27 collection, and regularly updated articles on the brand's Shopify blog",
-  ]),
-];
-
-const lostCampaign = bullet("lost-campaign", [
-  "Design social graphics and campaign materials for rare disease awareness efforts such as Newborn Screening Awareness Month, collaborating on messaging and incorporating feedback",
-]);
 
 const lostFeedback = bullet("lost-feedback", [
   "Design social graphics and campaign materials for rare disease awareness efforts such as Newborn Screening Awareness Month, collaborating on messaging and refining the work from feedback",
@@ -274,31 +252,14 @@ function shell(partial: Pick<ResumeVersion, "id" | "name" | "presetKey" | "fileB
   };
 }
 
+export function isPresetKey(value: string): value is PresetKey {
+  return (PRESET_KEYS as string[]).includes(value);
+}
+
 export function createPreset(key: PresetKey): ResumeVersion {
-  if (key === "uxc") return uxc();
   if (key === "marketing") return marketing();
   if (key === "graphic-design") return graphicDesign();
   return eventPlanning();
-}
-
-/** Current tailored resume: uxc_build_resume.py. No portfolio link. SHAO title is Marketing Intern. */
-function uxc(): ResumeVersion {
-  const entries = baseEntries();
-  withTitle(entries, "shao", "Marketing Intern");
-  withBullets(entries, "tech", uxcTech);
-  withBullets(entries, "shao", uxcShao);
-  withBullets(entries, "lost", [lostCampaign]);
-  withBullets(entries, "nyufba", [visMajorLong]);
-  return shell({
-    id: "uxc",
-    name: "UXC",
-    presetKey: "uxc",
-    fileBase: "Angela_Lau_Resume_UXC",
-    showPortfolio: false,
-    summary:
-      "BFA candidate in Interactive Media Arts at NYU (GPA: 4.0) with experience in event operations and social content, from logistics and day-of operations for Tech@NYU's Shipyard hackathon (100+ participants) to Instagram posts and brand intro videos for SHAO's SS27 New York Fashion Week show. Aspiring to build creative campaigns and experiences at the intersection of design, fashion, and games.",
-    experience: arrange(entries, ["tech", "shao", "lost", "vv", "nyufba", "flow", "stein"], ["tech", "shao", "lost", "vv", "nyufba"]),
-  });
 }
 
 /**
@@ -356,11 +317,11 @@ function graphicDesign(): ResumeVersion {
 /**
  * Events configs: david-yurman-events / dion-events summary, Tech@NYU first,
  * SHAO show-operations bullets from the base entry, and the detailed Shipyard
- * budget bullets from the UXC resume (ElevenLabs and SpaceX).
+ * budget bullets (ElevenLabs and SpaceX).
  */
 function eventPlanning(): ResumeVersion {
   const entries = baseEntries();
-  withBullets(entries, "tech", uxcTech);
+  withBullets(entries, "tech", shipyardTech);
   return shell({
     id: "event-planning",
     name: "Event Planning",

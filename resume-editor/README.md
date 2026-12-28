@@ -2,7 +2,7 @@
 
 A single-user resume editor for Angela Lau. There are no accounts. Each version is saved in this browser’s `localStorage`.
 
-The page is US Letter. It follows the resume built by `base_build.py` / `uxc_build_resume.py`: Tahoma, 0.5" side and top margins (0.45" bottom), a centered name, a contact line, section headers with a bottom rule, bold title rows with the date on the right, italic organization rows with the location on the right, and indented bullets. If Tahoma is not installed, the browser falls back to Liberation Sans. The Word file always requests Tahoma, so Word uses it wherever that font is installed.
+The page is US Letter. It follows the resume built by `base_build.py` and the tailored configs: Tahoma, 0.5" side and top margins (0.45" bottom), a centered name, a contact line, section headers with a bottom rule, bold title rows with the date on the right, italic organization rows with the location on the right, and indented bullets. If Tahoma is not installed, the browser falls back to Liberation Sans. The Word file always requests Tahoma, so Word uses it wherever that font is installed.
 
 ## Run
 
@@ -17,16 +17,15 @@ Open http://localhost:5173. `npm test` checks the presets and the Word file. `np
 
 Click any text on the page. The summary, name, contact, education, titles, dates, organizations, locations, bullets, and skills all edit in place, and the page updates as you type.
 
-The sidebar, per version:
+The left panel, per version: switch versions, rename, duplicate, reset, check content, edit contact links, and export. The right panel, per version:
 
 - turn an entry on or off, add one, delete one, or move it up and down
 - add, delete, and reorder bullets (select words in a bullet, then Italic or Ctrl+I)
 - add, delete, and reorder skill lines
-- show or hide the portfolio link, and edit the portfolio and LinkedIn URLs
 
-Versions: **UXC** (the current resume), **Marketing**, **Graphic Design**, and **Event Planning**. Edits stay with the version you made them on. **Duplicate version** copies the one you are looking at. **Reset to preset** puts that version’s text back to the original preset. The four built-in versions can’t be deleted; a duplicate can.
+Versions: **Marketing**, **Graphic Design**, and **Event Planning**. Edits stay with the version you made them on. **Duplicate version** copies the one you are looking at. **Reset to preset** puts that version’s text back to the original preset. The three built-in versions can’t be deleted; a duplicate can.
 
-Switching versions, reloading, and closing the tab all keep the text. Export JSON if you want a backup outside the browser. Import JSON replaces what is saved in this browser.
+Switching versions, reloading, and closing the tab all keep the text. Export JSON if you want a backup outside the browser. Import JSON replaces what is saved in this browser. If this browser still has a saved **UXC** version from before, the editor drops that version on open and keeps the other saved versions and edits. If a saved SHAO entry still uses an older intern title such as `NYFW Intern` or `Marketing Intern`, the editor updates that title to `NYFW and Marketing Intern` on open and leaves the rest of the version alone.
 
 A line above the page says **One page** or **Over one page**. When the text runs past the bottom of the letter page, the overflow is marked on the sheet.
 
@@ -34,8 +33,7 @@ A line above the page says **One page** or **Over one page**. When the text runs
 
 Content is taken from the existing tailored configs.
 
-- **UXC** — `uxc_build_resume.py`. Tech@NYU, then SHAO as Marketing Intern, Lost Enzyme, Violet Vault, and NYUFBA. Contact line is location, phone, email, and LinkedIn, with no portfolio link. Shipyard sponsors are ElevenLabs and SpaceX.
-- **Marketing** — social and content configs (`david-yurman-social`, `element-brooklyn`, `glowie-by-her`). SHAO’s content and KOL work comes first. The SHAO title stays NYFW Intern, which is what those configs use.
+- **Marketing** — social and content configs (`david-yurman-social`, `element-brooklyn`, `glowie-by-her`). SHAO’s content and KOL work comes first. The SHAO title is `NYFW and Marketing Intern`.
 - **Graphic Design** — design configs (`stirista` and the Vis Major bullets), ordered NYUFBA, Violet Vault, Lost Enzyme, then Flowstage and SHAO. The portfolio link is on.
 - **Event Planning** — events configs (`david-yurman-events`, `dion-events`). Tech@NYU is first, with the Shipyard budget bullets, then SHAO’s show operations (fittings, ticketing, VIP, gifting, sponsors).
 
@@ -48,7 +46,7 @@ These stay fixed in the presets, and the content check flags them if an edit bre
 
 ## Export
 
-The file name field is the base name. Downloads use that name plus `.pdf` or `.docx`. The default looks like `Angela_Lau_Resume_UXC`.
+The file name field is the base name. Downloads use that name plus `.pdf` or `.docx`. The default looks like `Angela_Lau_Resume_Marketing`.
 
 - **Download PDF** builds a letter-size PDF from the page on screen.
 - **Download Word** builds a `.docx` with the `docx` library: Tahoma, a right-aligned tab for dates and locations, bottom borders on the section headers, and bullet paragraphs.
@@ -97,7 +95,7 @@ VITE_GOOGLE_CLIENT_ID=1234567890-abcdef.apps.googleusercontent.com
 
 Stop and start `npm run dev`. Vite reads this when the dev server starts. For a deployed site, set the same variable in the host’s build environment and rebuild. `VITE_` variables are baked in at build time.
 
-Click **Save to Google Drive**, choose the Google account you added as a test user, and allow the app to create files. The sidebar lists links to the uploaded files.
+Click **Save to Google Drive**, choose the Google account you added as a test user, and allow the app to create files. The left panel lists links to the uploaded files.
 
 If Google reports `origin_mismatch` or `redirect_uri_mismatch`, the page’s origin is not in the OAuth client. Add it under Authorized JavaScript origins, including `http` vs `https` and any port, then try again.
 

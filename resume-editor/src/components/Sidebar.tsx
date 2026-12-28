@@ -6,7 +6,7 @@ import type { ContentIssue, Entry, ResumeVersion, StatusMessage } from "../types
 
 type Section = "experience" | "activities";
 
-type Props = {
+export type PanelProps = {
   versions: ResumeVersion[];
   version: ResumeVersion;
   selectedId: string | null;
@@ -59,7 +59,7 @@ function EntryList({
   onAdd: () => void;
 }) {
   return (
-    <div>
+    <section className="panel-card">
       <div className="side-label-row">
         <h2 className="side-label">{title}</h2>
         <button type="button" className="text-btn" onClick={onAdd}>
@@ -90,13 +90,12 @@ function EntryList({
           </li>
         ))}
       </ul>
-    </div>
+    </section>
   );
 }
 
-export function Sidebar(props: Props) {
-  const { version, selectedId } = props;
-  const selected = [...version.experience, ...version.activities].find((e) => e.id === selectedId) ?? null;
+export function LeftPanel(props: PanelProps) {
+  const { version } = props;
   const fileRef = useRef<HTMLInputElement>(null);
   const [pdf, setPdf] = useState(true);
   const [docx, setDocx] = useState(true);
@@ -105,41 +104,43 @@ export function Sidebar(props: Props) {
   const clientReady = googleClientId().length > 0;
 
   return (
-    <aside className="sidebar">
+    <aside className="panel panel-left">
       <header className="brand">
         <p className="eyebrow">Resume editor</p>
         <h1>Angela Lau</h1>
       </header>
 
-      <h2 className="side-label">Versions</h2>
-      <div className="version-list" role="tablist" aria-label="Resume versions">
-        {props.versions.map((item) => (
-          <button key={item.id} type="button" role="tab" aria-selected={item.id === version.id} className={`version-btn${item.id === version.id ? " active" : ""}`} onClick={() => props.onSelectVersion(item.id)}>
-            {item.name}
+      <section className="panel-card">
+        <h2 className="side-label">Versions</h2>
+        <div className="version-list" role="tablist" aria-label="Resume versions">
+          {props.versions.map((item) => (
+            <button key={item.id} type="button" role="tab" aria-selected={item.id === version.id} className={`version-btn${item.id === version.id ? " active" : ""}`} onClick={() => props.onSelectVersion(item.id)}>
+              {item.name}
+            </button>
+          ))}
+        </div>
+        <label className="field">
+          <span>Version name</span>
+          <input value={version.name} onChange={(event) => props.onRename(event.target.value)} />
+        </label>
+        <div className="btn-row">
+          <button type="button" onClick={props.onDuplicate}>
+            Duplicate version
           </button>
-        ))}
-      </div>
-      <label className="field">
-        <span>Version name</span>
-        <input value={version.name} onChange={(event) => props.onRename(event.target.value)} />
-      </label>
-      <div className="btn-row">
-        <button type="button" onClick={props.onDuplicate}>
-          Duplicate version
-        </button>
-        <button type="button" onClick={props.onReset}>
-          Reset to preset
-        </button>
-        <button type="button" onClick={props.onDeleteVersion} disabled={protectedVersion || props.versions.length < 2}>
-          Delete version
-        </button>
-      </div>
+          <button type="button" onClick={props.onReset}>
+            Reset to preset
+          </button>
+          <button type="button" onClick={props.onDeleteVersion} disabled={protectedVersion || props.versions.length < 2}>
+            Delete version
+          </button>
+        </div>
+      </section>
 
       <p className={`page-flag${props.overflowIn > 0 ? " bad" : " good"}`} role="status">
         {props.overflowIn > 0 ? `Over one page by ${props.overflowIn.toFixed(2)} in` : "Fits on one page"}
       </p>
 
-      <div className="check-box">
+      <section className="panel-card check-box">
         <h2 className="side-label">Content check</h2>
         {props.issues.length === 0 ? (
           <p className="quiet good-text">Clear. Tech@NYU title, graduation line, and Designathon are in place.</p>
@@ -157,7 +158,104 @@ export function Sidebar(props: Props) {
             ))}
           </ul>
         )}
-      </div>
+      </section>
+
+      <section className="panel-card">
+        <h2 className="side-label">Contact links</h2>
+        <label className="check-line">
+          <input type="checkbox" checked={version.showPortfolio} onChange={(event) => props.onChange({ ...version, showPortfolio: event.target.checked })} />
+          Show portfolio link
+        </label>
+        <label className="field">
+          <span>Portfolio URL</span>
+          <textarea rows={2} value={version.contact.portfolioUrl} onChange={(event) => props.onChange({ ...version, contact: { ...version.contact, portfolioUrl: event.target.value } })} />
+        </label>
+        <label className="field">
+          <span>LinkedIn URL</span>
+          <textarea rows={2} value={version.contact.linkedinUrl} onChange={(event) => props.onChange({ ...version, contact: { ...version.contact, linkedinUrl: event.target.value } })} />
+        </label>
+      </section>
+
+      <section className="panel-card">
+        <h2 className="side-label">Export</h2>
+        <label className="field">
+          <span>File name</span>
+          <input value={version.fileBase} onChange={(event) => props.onChange({ ...version, fileBase: event.target.value })} />
+        </label>
+        <p className="quiet file-preview">
+          {version.fileBase || "Angela_Lau_Resume"}.pdf / .docx
+        </p>
+        <div className="btn-row">
+          <button type="button" className="primary" disabled={!!props.busy} onClick={props.onDownloadPdf}>
+            {props.busy === "pdf" ? "Making PDF…" : "Download PDF"}
+          </button>
+          <button type="button" className="primary" disabled={!!props.busy} onClick={props.onDownloadDocx}>
+            {props.busy === "docx" ? "Making Word…" : "Download Word"}
+          </button>
+        </div>
+
+        <fieldset className="drive-box">
+          <legend>Google Drive</legend>
+          <label className="check-line">
+            <input type="checkbox" checked={pdf} onChange={(event) => setPdf(event.target.checked)} /> PDF
+          </label>
+          <label className="check-line">
+            <input type="checkbox" checked={docx} onChange={(event) => setDocx(event.target.checked)} /> Word .docx
+          </label>
+          <label className="check-line">
+            <input type="checkbox" checked={convert} onChange={(event) => setConvert(event.target.checked)} disabled={!docx} /> Convert Word to a Google Doc
+          </label>
+          <button type="button" disabled={!!props.busy || (!pdf && !docx)} onClick={() => props.onDrive({ pdf, docx, convert })}>
+            {props.busy === "drive" ? "Uploading…" : "Save to Google Drive"}
+          </button>
+          {!clientReady && <p className="quiet">Set VITE_GOOGLE_CLIENT_ID before uploading. Steps are in the README.</p>}
+        </fieldset>
+
+        <div className="btn-row">
+          <button type="button" onClick={props.onExportJson}>
+            Export JSON
+          </button>
+          <button type="button" onClick={() => fileRef.current?.click()}>
+            Import JSON
+          </button>
+          <input
+            ref={fileRef}
+            className="hidden-file"
+            type="file"
+            accept="application/json,.json"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              event.target.value = "";
+              if (file) props.onImportJson(file);
+            }}
+          />
+        </div>
+        {props.status && (
+          <p className={`status ${props.status.kind}`} role="status">
+            {props.status.text}{" "}
+            {props.status.links?.map((link) => (
+              <a key={link.href} href={link.href} target="_blank" rel="noreferrer">
+                {link.label}
+              </a>
+            ))}
+          </p>
+        )}
+        <p className="quiet foot">Edits save in this browser for each version. Export JSON before clearing site data.</p>
+      </section>
+    </aside>
+  );
+}
+
+export function RightPanel(props: PanelProps) {
+  const { version, selectedId } = props;
+  const selected = [...version.experience, ...version.activities].find((e) => e.id === selectedId) ?? null;
+
+  return (
+    <aside className="panel panel-right">
+      <header className="brand compact">
+        <p className="eyebrow">This version</p>
+        <h1>{version.name}</h1>
+      </header>
 
       <EntryList
         title="Experience"
@@ -181,7 +279,7 @@ export function Sidebar(props: Props) {
       />
 
       {selected && (
-        <div>
+        <section className="panel-card">
           <div className="side-label-row">
             <h2 className="side-label">Bullets</h2>
             <button type="button" className="text-btn" onClick={() => props.onAddBullet(selected.id)}>
@@ -225,112 +323,35 @@ export function Sidebar(props: Props) {
               </li>
             ))}
           </ul>
+        </section>
+      )}
+
+      <section className="panel-card">
+        <div className="side-label-row">
+          <h2 className="side-label">Skills</h2>
+          <button type="button" className="text-btn" onClick={props.onAddSkill}>
+            Add
+          </button>
         </div>
-      )}
-
-      <div className="side-label-row">
-        <h2 className="side-label">Skills</h2>
-        <button type="button" className="text-btn" onClick={props.onAddSkill}>
-          Add
-        </button>
-      </div>
-      <ul className="bullet-list">
-        {version.skills.map((skill, index) => (
-          <li key={skill.id}>
-            <span className="bullet-preview static">{skill.label}</span>
-            <span className="icon-row">
-              <button type="button" aria-label="Move skill up" disabled={index === 0} onClick={() => props.onMoveSkill(index, -1)}>
-                ↑
-              </button>
-              <button type="button" aria-label="Move skill down" disabled={index === version.skills.length - 1} onClick={() => props.onMoveSkill(index, 1)}>
-                ↓
-              </button>
-              <button type="button" aria-label="Delete skill" onClick={() => props.onDeleteSkill(skill.id)}>
-                ×
-              </button>
-            </span>
-          </li>
-        ))}
-      </ul>
-
-      <h2 className="side-label">Contact links</h2>
-      <label className="check-line">
-        <input type="checkbox" checked={version.showPortfolio} onChange={(event) => props.onChange({ ...version, showPortfolio: event.target.checked })} />
-        Show portfolio link
-      </label>
-      <label className="field">
-        <span>Portfolio URL</span>
-        <input value={version.contact.portfolioUrl} onChange={(event) => props.onChange({ ...version, contact: { ...version.contact, portfolioUrl: event.target.value } })} />
-      </label>
-      <label className="field">
-        <span>LinkedIn URL</span>
-        <input value={version.contact.linkedinUrl} onChange={(event) => props.onChange({ ...version, contact: { ...version.contact, linkedinUrl: event.target.value } })} />
-      </label>
-
-      <h2 className="side-label">Export</h2>
-      <label className="field">
-        <span>File name</span>
-        <input value={version.fileBase} onChange={(event) => props.onChange({ ...version, fileBase: event.target.value })} />
-      </label>
-      <p className="quiet file-preview">
-        {version.fileBase || "Angela_Lau_Resume"}.pdf / .docx
-      </p>
-      <div className="btn-row">
-        <button type="button" className="primary" disabled={!!props.busy} onClick={props.onDownloadPdf}>
-          {props.busy === "pdf" ? "Making PDF…" : "Download PDF"}
-        </button>
-        <button type="button" className="primary" disabled={!!props.busy} onClick={props.onDownloadDocx}>
-          {props.busy === "docx" ? "Making Word…" : "Download Word"}
-        </button>
-      </div>
-
-      <fieldset className="drive-box">
-        <legend>Google Drive</legend>
-        <label className="check-line">
-          <input type="checkbox" checked={pdf} onChange={(event) => setPdf(event.target.checked)} /> PDF
-        </label>
-        <label className="check-line">
-          <input type="checkbox" checked={docx} onChange={(event) => setDocx(event.target.checked)} /> Word .docx
-        </label>
-        <label className="check-line">
-          <input type="checkbox" checked={convert} onChange={(event) => setConvert(event.target.checked)} disabled={!docx} /> Convert Word to a Google Doc
-        </label>
-        <button type="button" disabled={!!props.busy || (!pdf && !docx)} onClick={() => props.onDrive({ pdf, docx, convert })}>
-          {props.busy === "drive" ? "Uploading…" : "Save to Google Drive"}
-        </button>
-        {!clientReady && <p className="quiet">Set VITE_GOOGLE_CLIENT_ID before uploading. Steps are in the README.</p>}
-      </fieldset>
-
-      <div className="btn-row">
-        <button type="button" onClick={props.onExportJson}>
-          Export JSON
-        </button>
-        <button type="button" onClick={() => fileRef.current?.click()}>
-          Import JSON
-        </button>
-        <input
-          ref={fileRef}
-          className="hidden-file"
-          type="file"
-          accept="application/json,.json"
-          onChange={(event) => {
-            const file = event.target.files?.[0];
-            event.target.value = "";
-            if (file) props.onImportJson(file);
-          }}
-        />
-      </div>
-      {props.status && (
-        <p className={`status ${props.status.kind}`} role="status">
-          {props.status.text}{" "}
-          {props.status.links?.map((link) => (
-            <a key={link.href} href={link.href} target="_blank" rel="noreferrer">
-              {link.label}
-            </a>
+        <ul className="bullet-list">
+          {version.skills.map((skill, index) => (
+            <li key={skill.id}>
+              <span className="bullet-preview static">{skill.label}</span>
+              <span className="icon-row">
+                <button type="button" aria-label="Move skill up" disabled={index === 0} onClick={() => props.onMoveSkill(index, -1)}>
+                  ↑
+                </button>
+                <button type="button" aria-label="Move skill down" disabled={index === version.skills.length - 1} onClick={() => props.onMoveSkill(index, 1)}>
+                  ↓
+                </button>
+                <button type="button" aria-label="Delete skill" onClick={() => props.onDeleteSkill(skill.id)}>
+                  ×
+                </button>
+              </span>
+            </li>
           ))}
-        </p>
-      )}
-      <p className="quiet foot">Edits save in this browser for each version. Export JSON before clearing site data.</p>
+        </ul>
+      </section>
     </aside>
   );
 }

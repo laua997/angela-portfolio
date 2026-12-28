@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { ResumeSheet } from "./components/ResumeSheet";
-import { Sidebar } from "./components/Sidebar";
+import { LeftPanel, RightPanel } from "./components/Sidebar";
 import { applyFix, contentIssues } from "./contentRules";
 import { saveToDrive, type DriveUpload } from "./drive";
 import { triggerDownload } from "./download";
@@ -19,7 +19,7 @@ import {
   safeFileBase,
   updateEntry,
 } from "./model";
-import { createPreset } from "./presets";
+import { createPreset, isPresetKey } from "./presets";
 import { backupPayload, loadStore, parseBackup, saveStore } from "./storage";
 import type { ContentIssue, ResumeVersion, StatusMessage, Store } from "./types";
 
@@ -76,7 +76,7 @@ export function App() {
   }
 
   function reset() {
-    const fresh = createPreset(version.presetKey);
+    const fresh = createPreset(isPresetKey(version.presetKey) ? version.presetKey : "marketing");
     if (!window.confirm(`Reset “${version.name}” back to the ${fresh.name} preset? Edits in this version will be replaced.`)) return;
     replaceVersion({ ...fresh, id: version.id, name: version.name });
     setStatus({ kind: "ok", text: `Restored the ${fresh.name} preset.` });
@@ -190,50 +190,52 @@ export function App() {
     if (added) setFocusBullet(added.id);
   }
 
+  const panelProps = {
+    versions: store.versions,
+    version,
+    selectedId,
+    overflowIn,
+    issues,
+    status,
+    busy,
+    onSelectVersion: selectVersion,
+    onRename: (name: string) => replaceVersion({ ...version, name }),
+    onDuplicate: duplicate,
+    onReset: reset,
+    onDeleteVersion: deleteVersion,
+    onChange: replaceVersion,
+    onSelectEntry: selectEntry,
+    onMoveEntry: (section: "experience" | "activities", index: number, dir: -1 | 1) => replaceVersion(moveEntry(version, section, index, dir)),
+    onToggleEntry: (id: string, enabled: boolean) => replaceVersion(updateEntry(version, id, { enabled })),
+    onDeleteEntry: (section: "experience" | "activities", id: string) => {
+      const entry = findEntry(version, id)?.entry;
+      if (entry && !window.confirm(`Remove “${entry.title || "this entry"}” from this version?`)) return;
+      replaceVersion(deleteEntry(version, section, id));
+      if (selectedId === id) setSelectedId(null);
+    },
+    onAddEntry: (section: "experience" | "activities") => {
+      const next = addEntry(version, section);
+      replaceVersion(next);
+      const added = next[section].at(-1);
+      if (added) setSelectedId(added.id);
+    },
+    onMoveBullet: (entryId: string, index: number, dir: -1 | 1) => replaceVersion(moveBullet(version, entryId, index, dir)),
+    onDeleteBullet: (entryId: string, bulletId: string) => replaceVersion(deleteBullet(version, entryId, bulletId)),
+    onAddBullet,
+    onMoveSkill: (index: number, dir: -1 | 1) => replaceVersion(moveSkill(version, index, dir)),
+    onDeleteSkill: (id: string) => replaceVersion(deleteSkill(version, id)),
+    onAddSkill: () => replaceVersion(addSkill(version)),
+    onFix,
+    onDownloadPdf,
+    onDownloadDocx,
+    onDrive,
+    onExportJson,
+    onImportJson,
+  };
+
   return (
     <div className="app">
-      <Sidebar
-        versions={store.versions}
-        version={version}
-        selectedId={selectedId}
-        overflowIn={overflowIn}
-        issues={issues}
-        status={status}
-        busy={busy}
-        onSelectVersion={selectVersion}
-        onRename={(name) => replaceVersion({ ...version, name })}
-        onDuplicate={duplicate}
-        onReset={reset}
-        onDeleteVersion={deleteVersion}
-        onChange={replaceVersion}
-        onSelectEntry={selectEntry}
-        onMoveEntry={(section, index, dir) => replaceVersion(moveEntry(version, section, index, dir))}
-        onToggleEntry={(id, enabled) => replaceVersion(updateEntry(version, id, { enabled }))}
-        onDeleteEntry={(section, id) => {
-          const entry = findEntry(version, id)?.entry;
-          if (entry && !window.confirm(`Remove “${entry.title || "this entry"}” from this version?`)) return;
-          replaceVersion(deleteEntry(version, section, id));
-          if (selectedId === id) setSelectedId(null);
-        }}
-        onAddEntry={(section) => {
-          const next = addEntry(version, section);
-          replaceVersion(next);
-          const added = next[section].at(-1);
-          if (added) setSelectedId(added.id);
-        }}
-        onMoveBullet={(entryId, index, dir) => replaceVersion(moveBullet(version, entryId, index, dir))}
-        onDeleteBullet={(entryId, bulletId) => replaceVersion(deleteBullet(version, entryId, bulletId))}
-        onAddBullet={onAddBullet}
-        onMoveSkill={(index, dir) => replaceVersion(moveSkill(version, index, dir))}
-        onDeleteSkill={(id) => replaceVersion(deleteSkill(version, id))}
-        onAddSkill={() => replaceVersion(addSkill(version))}
-        onFix={onFix}
-        onDownloadPdf={onDownloadPdf}
-        onDownloadDocx={onDownloadDocx}
-        onDrive={onDrive}
-        onExportJson={onExportJson}
-        onImportJson={onImportJson}
-      />
+      <LeftPanel {...panelProps} />
       <main className="stage">
         <div className="stage-bar no-print">
           <div>
@@ -244,6 +246,7 @@ export function App() {
         </div>
         <ResumeSheet version={version} selectedId={selectedId} onChange={replaceVersion} onSelect={setSelectedId} onOverflow={onOverflow} />
       </main>
+      <RightPanel {...panelProps} />
     </div>
   );
 }
